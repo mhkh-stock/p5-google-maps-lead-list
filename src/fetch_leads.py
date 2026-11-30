@@ -90,7 +90,10 @@ def main():
         addr = s.get("address", {}) or {}
         leads.append(
             {
-                "business_name": s.get("name") or det.get("localname") or "",
+                # Strip surrounding whitespace: OSM names sometimes carry
+                # a trailing space ("gourmet "), which would otherwise
+                # count as a different business name downstream.
+                "business_name": (s.get("name") or det.get("localname") or "").strip(),
                 "niche": item["niche"],
                 "phone": pick(extra, "phone", "contact:phone"),
                 "website": pick(extra, "website", "contact:website"),

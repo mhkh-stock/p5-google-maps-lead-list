@@ -1,11 +1,12 @@
 """P5 verification — reopen the database and the Excel file and check them.
 
-Checks: 74 leads; niche split 25/25/24; 64 distinct names ignoring
-capitalisation; every row has a name, an address and an OSM link; no
-two rows share an OSM link (dedupe by object); same-name rows sit at
-different coordinates (branches, not dupes); phone/website counts
-match the fetch log (5/4); the Excel file holds the same 74 rows and
-its Summary totals are formulas.
+Checks: 74 leads; niche split 25/25/24; 63 distinct names ignoring
+capitalisation and surrounding whitespace; every row has a name, an
+address and an OSM link; no two rows share an OSM link (dedupe by
+object); same-name rows sit at different coordinates (branches, not
+dupes); phone/website counts match the fetch log (5/4); 51 addresses
+name Gulberg and 23 do not (Latin or Urdu script); the Excel file
+holds the same 74 rows and its Summary totals are formulas.
 """
 import sqlite3
 import sys
@@ -33,9 +34,9 @@ split = dict(con.execute(
     "SELECT niche, COUNT(*) FROM leads GROUP BY niche").fetchall())
 check("niche split 25/25/24",
       split == {"bakery": 25, "cafe": 25, "restaurant": 24}, str(split))
-check("distinct names = 64 (case-insensitive)",
-      con.execute("SELECT COUNT(DISTINCT lower(business_name)) FROM leads")
-      .fetchone()[0] == 64)
+check("distinct names = 63 (case-insensitive, whitespace-trimmed)",
+      con.execute("SELECT COUNT(DISTINCT lower(trim(business_name))) FROM leads")
+      .fetchone()[0] == 63)
 check("all rows have name + address + OSM link",
       all(r[1] and r[5] and r[10] for r in rows))
 check("no duplicate OSM links",
@@ -48,9 +49,12 @@ dups = con.execute(
        FROM leads GROUP BY lower(business_name) HAVING COUNT(*) > 1""").fetchall()
 check("same-name rows are separate branches",
       all(n == c for _, n, c in
-          [(d[0], con.execute("SELECT COUNT(*) FROM leads WHERE lower(business_name)=?",
+          [(d[0], con.execute("SELECT COUNT(*) FROM leads WHERE lower(trim(business_name))=?",
                               (d[0],)).fetchone()[0], d[1]) for d in dups]),
       str(dups))
+check("51 addresses name Gulberg, 23 do not (Latin or Urdu script)",
+      con.execute("SELECT COUNT(*) FROM leads WHERE address LIKE '%Gulberg%' "
+                  "OR address LIKE '%گلبرگ%'").fetchone()[0] == 51)
 con.close()
 
 wb = load_workbook(XLSX)

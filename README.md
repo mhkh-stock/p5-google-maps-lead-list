@@ -40,13 +40,13 @@ sheet — so the next run refreshes the list instead of rebuilding it.
 | `sql/schema.sql` | The leads schema |
 | `src/fetch_leads.py` | The fetcher: Nominatim search per niche, details enrichment per listing, dedupe by OSM object |
 | `src/build_excel.py` | Builds the Excel sheet from the database |
-| `src/checks.py` | Data-quality checks as code — 12 checks, all passing |
+| `src/checks.py` | Data-quality checks as code — 13 checks, all passing |
 | `data/README.md` | Data dictionary + source/licence note |
 
 ## 3 key findings (from this sample)
 
-1. **74 listings, 64 distinct names (counted ignoring capitalisation —
-   "Shezan bakery" vs "Shezan Bakery" is one name).** The 10 extra rows are not
+1. **74 listings, 63 distinct names (counted ignoring capitalisation
+   and surrounding whitespace).** The 11 extra rows are not
    duplicates: same-name rows sit at different coordinates (e.g.
    Gourmet Bakers & Sweets ×3, Kitchen Cuisine ×3) — separate
    branches, each a real lead. *So what:* a lead list that dedupes
@@ -70,13 +70,13 @@ sheet — so the next run refreshes the list instead of rebuilding it.
 |---|---|
 | Leads | 74 |
 | Cafes / bakeries / restaurants | 25 / 25 / 24 |
-| Distinct business names | 64 (ignoring capitalisation) |
+| Distinct business names | 63 (ignoring capitalisation and whitespace) |
 | With phone | 5 |
 | With website | 4 |
 | Ratings | all `n/a` (OSM has none — never invented) |
 | Source date | 1 Nov 2026 |
 
-Verification: `python3 src/checks.py` (12 checks pass) plus an
+Verification: `python3 src/checks.py` (13 checks pass) plus an
 independent reopen of the Excel file — 74 rows, names matching the
 database exactly, Summary totals as formulas.
 
@@ -85,14 +85,15 @@ database exactly, Summary totals as formulas.
 - **"Gulberg" is the search area, not a verified boundary.** The
   fetcher asks Nominatim for businesses "in Gulberg, Lahore", and
   Nominatim returns near matches too: 23 of the 74 addresses name no
-  Gulberg locality, and a few name adjacent areas (Ichhra, Model
-  Town, DHA Phase 3). A real order should filter by an agreed
-  Gulberg boundary before calling.
-- **Names are verbatim from OSM, quirks included.** One row reads
-  `gourmet ` with a trailing space, and "Shezan bakery" /
+  Gulberg locality (counting the Urdu-script گلبرگ as Gulberg), and a
+  few name adjacent areas (Ichhra, Model Town, DHA Phase 3). A real
+  order should filter by an agreed Gulberg boundary before calling.
+- **Names are verbatim from OSM, quirks included.** "Shezan bakery" /
   "Shezan Bakery" differ only by capitalisation — the distinct-name
-  count (64) ignores capitalisation for that reason. Addresses are
-  Nominatim display names in mixed Urdu/Latin script.
+  count (63) ignores capitalisation for that reason — and names are
+  stripped of surrounding whitespace, so a trailing space never
+  counts as a different business. Addresses are Nominatim display
+  names in mixed Urdu/Latin script.
 - **Re-fetching is live.** `src/fetch_leads.py` hits the live
   Nominatim API, so a re-run may return a different count than 74
   as OSM changes; the 74-lead sample above is the frozen 1 Nov 2026
