@@ -53,8 +53,19 @@ def main():
     for c in sm[1]:
         c.font = HEADER_FONT
         c.fill = HEADER_FILL
-    for r in summary:
-        sm.append(list(r))
+    # Every count is a live formula over the Leads sheet (not a pasted
+    # value), so the Summary stays right if a user edits or adds a lead.
+    # LEN(...) > 0 counts a contact only when the cell holds text — a
+    # plain "<>" test would also count the empty-string cells.
+    last = 1 + len(rows)
+    for i, r in enumerate(summary):
+        row = 2 + i
+        sm.append([r[0],
+                   f"=COUNTIF(Leads!$B$2:$B${last},$A{row})",
+                   f"=SUMPRODUCT((Leads!$B$2:$B${last}=$A{row})"
+                   f"*(LEN(Leads!$C$2:$C${last})>0))",
+                   f"=SUMPRODUCT((Leads!$B$2:$B${last}=$A{row})"
+                   f"*(LEN(Leads!$D$2:$D${last})>0))"])
     sm.append(["TOTAL", f"=SUM(B2:B{1 + len(summary)})",
                f"=SUM(C2:C{1 + len(summary)})", f"=SUM(D2:D{1 + len(summary)})"])
     for c in sm[1 + len(summary)]:

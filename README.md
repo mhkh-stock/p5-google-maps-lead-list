@@ -78,7 +78,8 @@ sheet — so the next run refreshes the list instead of rebuilding it.
 
 Verification: `python3 src/checks.py` (13 checks pass) plus an
 independent reopen of the Excel file — 74 rows, names matching the
-database exactly, Summary totals as formulas.
+database exactly, Summary per-niche counts and totals as live formulas
+over the Leads sheet.
 
 ## Limits — read before reusing
 

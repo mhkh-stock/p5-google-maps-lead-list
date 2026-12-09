@@ -6,7 +6,8 @@ address and an OSM link; no two rows share an OSM link (dedupe by
 object); same-name rows sit at different coordinates (branches, not
 dupes); phone/website counts match the fetch log (5/4); 51 addresses
 name Gulberg and 23 do not (Latin or Urdu script); the Excel file
-holds the same 74 rows and its Summary totals are formulas.
+holds the same 74 rows and its Summary per-niche counts and totals are
+live formulas over the Leads sheet.
 """
 import sqlite3
 import sys
@@ -64,8 +65,10 @@ check("excel rows = 74", len(xrows) == 74, f"got {len(xrows)}")
 check("excel names match database (multiset)",
       sorted(r[0] for r in xrows) == sorted(r[1] for r in rows))
 sm = wb["Summary"]
-check("summary totals are formulas",
-      all(str(sm.cell(row=5, column=c).value).startswith("=") for c in (2, 3, 4)))
+n_niches = len(split)
+check("summary per-niche counts and totals are formulas",
+      all(str(sm.cell(row=r, column=c).value).startswith("=")
+          for r in range(2, 2 + n_niches + 1) for c in (2, 3, 4)))
 
 print(f"\n{len(fails)} failures" if fails else "\nALL CHECKS PASS")
 sys.exit(1 if fails else 0)
